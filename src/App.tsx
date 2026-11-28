@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import FeederDiagram from './components/FeederDiagram'
+import { LiveTwinPanel, useLiveTwinFeed } from './components/LiveTwinFeed'
 import type { Conductor, Phase, Topology } from './data/feeder'
 import {
   BUSES,
@@ -21,6 +22,10 @@ function App() {
   const [faultLabel, setFaultLabel] = useState(0)
   const [phaseFilter, setPhaseFilter] = useState<Phase | 'all'>('all')
   const [selectedBus, setSelectedBus] = useState<string | null>(null)
+  const liveTwin = useLiveTwinFeed()
+  const liveFaultBus = liveTwin.status === 'live' && liveTwin.snapshot?.fault.active
+    ? liveTwin.snapshot.fault.location?.replace(/^Bus\s+/, '') ?? null
+    : null
 
   const fault = FAULT_CASES.find((f) => f.label === faultLabel) ?? FAULT_CASES[0]
   const faultIsPresent =
@@ -122,6 +127,7 @@ function App() {
             <FeederDiagram
               topology={topology}
               fault={fault}
+              liveFaultBus={liveFaultBus}
               phaseFilter={phaseFilter}
               energized={energized}
               selectedBus={selectedBus}
@@ -152,6 +158,7 @@ function App() {
 
           {/* side panel */}
           <aside className="space-y-4">
+            <LiveTwinPanel {...liveTwin} />
             <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Inject fault scenario
