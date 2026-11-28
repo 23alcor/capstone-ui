@@ -61,6 +61,7 @@ interface Props {
   selectedBus: string | null
   onSelectBus: (bus: string | null) => void
   onSelectConductor: (conductor: Conductor) => void
+  liveFaultBus: string | null
 }
 
 export default function FeederDiagram({
@@ -71,6 +72,7 @@ export default function FeederDiagram({
   selectedBus,
   onSelectBus,
   onSelectConductor,
+  liveFaultBus,
 }: Props) {
   const visible = CONDUCTORS.filter((c) => c.present === 'both' || c.present === topology)
   const faultableIds = new Set(['692-675', '645-646', '684-652'])
@@ -229,6 +231,7 @@ export default function FeederDiagram({
         const y2 = horizontal ? bus.y : bus.y + half
         const dead = !energized.has(bus.id)
         const selected = selectedBus === bus.id
+        const liveFaulted = liveFaultBus === bus.id
         return (
           <g
             key={bus.id}
@@ -238,6 +241,10 @@ export default function FeederDiagram({
               onSelectBus(selected ? null : bus.id)
             }}
           >
+            {liveFaulted && (
+              <circle cx={bus.x} cy={bus.y} r={18} fill="none" stroke="#fb7185"
+                strokeWidth={3} filter="url(#fault-glow)" className="fault-pulse" pointerEvents="none" />
+            )}
             <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={22} />
             {selected && (
               <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#38bdf8" strokeWidth={17} strokeLinecap="round" opacity={0.35} />
@@ -271,7 +278,7 @@ export default function FeederDiagram({
                 opacity={0.9}
               />
             )}
-            <title>{`Bus ${bus.id}${bus.pmu ? ' — micro-PMU installed' : ' — slack bus'}`}</title>
+            <title>{`Bus ${bus.id}${bus.pmu ? ' — micro-PMU installed' : ' — slack bus'}${liveFaulted ? ' — live ML fault predicted here' : ''}`}</title>
           </g>
         )
       })}
